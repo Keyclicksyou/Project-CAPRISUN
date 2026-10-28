@@ -1,12 +1,18 @@
-const { ipcRenderer} = require('electron')
+const {contextBridge, ipcRenderer} = require('electron')
 
-
+// on content loads, this will make the mouse ignore the window unless specific elements are clicked. loops for each element with the class
 window.addEventListener('DOMContentLoaded', () => {
-  const el = document.getElementById('clickThroughElement')
-  el.addEventListener('mouseenter', () => {
+  const elements = document.querySelectorAll('.clickThroughElement').forEach(element => {
+    element.addEventListener('mouseenter', () => {
     ipcRenderer.send('set-ignore-mouse-events', false)
   })
-  el.addEventListener('mouseleave', () => {
-    ipcRenderer.send('set-ignore-mouse-events', true, {forward: true})
+  element.addEventListener('mouseleave', () => {
+    ipcRenderer.send('set-ignore-mouse-events', true, {forward: true}) 
   })
+  })
+})
+
+ // Send a request to the main process to generate Capri's response
+contextBridge.exposeInMainWorld('electronAPI', {
+  askCapri: () => ipcRenderer.invoke('capri:speak')
 })

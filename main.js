@@ -3,7 +3,9 @@ const { app, BrowserWindow, screen, ipcMain } = require('electron') // import el
 const path = require('node:path') // import path for ipc interactions
 const  { readFileSync }  = require('fs') // reading capri's character sheet
 
-require("dotenv").config() // importing dot env to read api key
+require("dotenv").config() // Load environment variables from the .env file
+
+//let sessionHistory = [] // array for the messages shared in current session
 
 const capriSheet = readFileSync('./capri.md', 'utf-8') // creating capri sheet into a variable
 
@@ -34,33 +36,56 @@ const createWindow = () => { //
   win.loadFile('index.html') // loads index html
 }
 
-
+//async function updateMemory () {
+  //const memLog = await caprisun.messages.create({
+    //model: "claude-haiku-4-5",
+    //max_tokens: 300,
+    //system: capriSheet,
+    //messages: [
+      //sessionHistory,
+      //{role: "user", content: memoryPrompt}
+    //]
+  //})
+//}
 
 app.whenReady().then(() => {
 
-  ipcMain.handle('capri:speak', async () => { // speak function to make a api request to make capri talk
-    const message = await caprisun.messages.create({
+  ipcMain.handle('capri:speak', async (event, data) => { // Handle requests from the renderer to generate Capri's dialogue
+    const userPrompt = data // create a constant for the data passed from user input from ipcrenderer
+try { // wrap in a try catch to log errors and give a response 
+
+    
+
+    const reply = await caprisun.messages.create({
         model: "claude-haiku-4-5",
         max_tokens: 300,
-        system: capriSheet, // uses the capri character sheet
+        system: `${capriSheet}`, // uses the capri character sheet and loads message history
         messages: [
             {
                 role: "user",
-                content: "The user has annoyingly clicked you on their laptop with their mouse with playful intentions"
+                content: userPrompt
             }
         ]
     });
 
 
+
+
 // Extract all text blocks from Claude's response and combine them into one string
-     return message.content
+     return reply.content
     .filter(block => block.type === "text")
     .map(block => block.text)
-    .join("");
+    .join(""); 
+}
+
+  catch(error) {
+    console.error(error)
+    return "looks like something went wrong, Choom! Maybe look at the console instead of staring at me.."
+  }
+
   })
 
-
-  ipcMain.on('set-ignore-mouse-events', (event, ignore, options) => { // communicates with the ipc renderer function to set mouse ignore events on designated elements
+  ipcMain.on('set-ignore-mouse-events', (event, ignore, options) => { // Update the window's mouse-event handling based on renderer requests
   const win = BrowserWindow.fromWebContents(event.sender)
   //console.log('ignore =', ignore)
   win.setIgnoreMouseEvents(ignore, options)

@@ -14,5 +14,5 @@ window.addEventListener('DOMContentLoaded', () => {
 
  // Send a request to the main process to generate Capri's response
 contextBridge.exposeInMainWorld('electronAPI', {
-  askCapri: () => ipcRenderer.invoke('capri:speak')
+  speakToCapri: (data) => ipcRenderer.invoke('capri:speak', data)
 })

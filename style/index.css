@@ -1,0 +1,20 @@
+
+
+html,
+body {
+    background: transparent !important;
+    margin: 0;
+}
+
+
+.containercapri {
+    position: absolute; 
+    left: 50%; 
+    top: 25%; 
+    transform: translateX(-50%); 
+    text-align: center;
+}
+
+.cyber-input {
+    --input-accent: var(--cyber-magenta-500);
+}

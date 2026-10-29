@@ -3,13 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Capri sun</title>
+    <link rel="stylesheet" href="https://unpkg.com/cybercore-css@latest/dist/cybercore.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style/index.css">
 </head>
 <body>
-    <div style="position: absolute; left: 50%; top: 25%; transform: translateX(-50%); text-align: center;"><img src="./images/emoji1.png" class="clickThroughElement" id="caprimoji" style="width: 150px; height: 150px; pointer-events: auto; cursor: pointer;">
-    <h1 style=" position: relative;  pointer-events: none;  margin: 0 auto; width: 90vw; max-width: 1000px; color: aquamarine; text-align: center; white-space: normal; overflow-wrap: break-word; word-break: normal;" ></h1></div>
+    <div  class="containercapri">
+        <img src="./images/emoji1.png" class="clickThroughElement" id="caprimoji" style="width: 150px; height: 150px; pointer-events: auto; cursor: pointer;">
+        <input type="text" id="userInput" class="cyber-input clickThroughElement" placeholder="Speak to Capri!">
+        <div class="cyber-card">
+  <div class="cyber-card__body">
+    <p></p>
+  </div>
+</div>
+    </div>
     
-
     <script src="./renderer.js"></script>
 </body>
 </html>

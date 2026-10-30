@@ -1,11 +1,13 @@
 const  Anthropic  = require("@anthropic-ai/sdk") // importing claude api
 const { app, BrowserWindow, screen, ipcMain } = require('electron') // import electron
 const path = require('node:path') // import path for ipc interactions
-const  { readFileSync }  = require('fs') // reading capri's character sheet
+const  { readFileSync, writeFileSync }  = require('fs') // reading capri's character sheet and writing to memory json
 
 require("dotenv").config() // Load environment variables from the .env file
 
-//let sessionHistory = [] // array for the messages shared in current session
+let sessionHistory = [] // array for the messages shared in current session
+
+const memoryPrompt = readFileSync('./memoryprompt.md', 'utf-8') // memory prompt to create summaries in updateMemory
 
 const capriSheet = readFileSync('./capri.md', 'utf-8') // creating capri sheet into a variable
 
@@ -31,22 +33,39 @@ const createWindow = () => { //
   })
 
 
-  //win.webContents.openDevTools({ mode: 'detach' })
+  win.webContents.openDevTools({ mode: 'detach' })
   win.setIgnoreMouseEvents(true, {forward: true})
   win.loadFile('index.html') // loads index html
 }
 
-//async function updateMemory () {
-  //const memLog = await caprisun.messages.create({
-    //model: "claude-haiku-4-5",
-    //max_tokens: 300,
-    //system: capriSheet,
-    //messages: [
-      //sessionHistory,
-      //{role: "user", content: memoryPrompt}
-    //]
-  //})
-//}
+async function updateMemory () {
+  try {
+      const date = new Date() // create new date constant
+      
+      const today = date.toLocaleDateString('en-GB') // getting todays date to use in 00/00/0000 format
+
+      const memLog = await caprisun.messages.create({
+        model: "claude-haiku-4-5",
+        max_tokens: 1000,
+        system: capriSheet,
+        messages: [
+          ...sessionHistory,
+          {role: "user", content: memoryPrompt} // uses the memory prompt to create a summary of what was learnt n what happened in her own way
+        ]
+      });
+
+    // filters out the text from the array of objects
+    const memContent = memLog.content 
+    .filter(block => block.type === "text")
+    .map(block => block.text)
+    .join("");
+
+   writeFileSync("memory.json", JSON.stringify(memContent + ", {date: " + today + "}", null, 2)) // writes the summary content to memory json
+   return 
+  } catch(error) {
+    console.error(error)
+  }
+}
 
 app.whenReady().then(() => {
 
@@ -54,32 +73,39 @@ app.whenReady().then(() => {
     const userPrompt = data // create a constant for the data passed from user input from ipcrenderer
 try { // wrap in a try catch to log errors and give a response 
 
-    
-
     const reply = await caprisun.messages.create({
         model: "claude-haiku-4-5",
-        max_tokens: 300,
+        max_tokens: 1000,
         system: `${capriSheet}`, // uses the capri character sheet and loads message history
         messages: [
+          ...sessionHistory, // use spread operater to spread the messages in the session history out
             {
+                
                 role: "user",
                 content: userPrompt
             }
         ]
     });
 
-
+    
 
 
 // Extract all text blocks from Claude's response and combine them into one string
-     return reply.content
+     const capriReply = reply.content // make the reply into a constant so that the assistants reply gets pushed into history
     .filter(block => block.type === "text")
     .map(block => block.text)
-    .join(""); 
+    .join("");
+
+    sessionHistory.push({role: "user", content: userPrompt}) // push current user prompt into the session history array
+    
+    sessionHistory.push({role: "assistant", content: capriReply}) // push capri's reply into the session history.
+
+    return capriReply
 }
 
   catch(error) {
     console.error(error)
+    console.log(sessionHistory)
     return "looks like something went wrong, Choom! Maybe look at the console instead of staring at me.."
   }
 
@@ -94,7 +120,24 @@ try { // wrap in a try catch to log errors and give a response
   createWindow()
 })
 
+let isQuit = false // bool to control whether to quit or not
+
+app.on('before-quit', async (event)=> {
+  try {
+   if(!isQuit) {
+    event.preventDefault() // prevents quitting for now
+
+    await updateMemory() // executes memory update
+    isQuit = true // changes bool to exit if statement and quit app
+   }
+   app.quit()
+
+  } catch(error) {
+    console.error("uhh we got an error choom: ", error)
+  }
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+

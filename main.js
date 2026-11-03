@@ -50,7 +50,7 @@ async function updateMemory () {
         system: capriSheet,
         messages: [
           ...sessionHistory,
-          {role: "user", content: memoryPrompt} // uses the memory prompt to create a summary of what was learnt n what happened in her own way
+          {role: "user", content: memoryPrompt} // uses the memory prompt to create a summary of what was learnt what happened 
         ]
       });
 

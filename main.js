@@ -1,5 +1,5 @@
 const  Anthropic  = require("@anthropic-ai/sdk") // importing claude api
-const { app, BrowserWindow, screen, ipcMain } = require('electron') // import electron
+const { app, BrowserWindow, screen, ipcMain, globalShortcut } = require('electron') // import electron
 const path = require('node:path') // import path for ipc interactions
 const  { readFileSync, writeFileSync }  = require('fs') // reading capri's character sheet and writing to memory json
 
@@ -40,6 +40,7 @@ const createWindow = () => { //
 
 async function updateMemory () {
   try {
+
       const date = new Date() // create new date constant
       
       const today = date.toLocaleDateString('en-GB') // getting todays date to use in 00/00/0000 format
@@ -59,7 +60,7 @@ async function updateMemory () {
     .filter(block => block.type === "text")
     .map(block => block.text)
     .join("");
-
+  
    writeFileSync("memory.json", JSON.stringify(memContent + ", {date: " + today + "}", null, 2)) // writes the summary content to memory json
    return 
   } catch(error) {
@@ -68,6 +69,11 @@ async function updateMemory () {
 }
 
 app.whenReady().then(() => {
+  const killSwitch = globalShortcut.register('CommandOrControl+Shift+Q', () => { //Capri's kill switch to quit app using a shortcut
+    app.quit()
+  })
+
+
 
   ipcMain.handle('capri:speak', async (event, data) => { // Handle requests from the renderer to generate Capri's dialogue
     const userPrompt = data // create a constant for the data passed from user input from ipcrenderer
@@ -122,11 +128,6 @@ try { // wrap in a try catch to log errors and give a response
 
 let isQuit = false // bool to control whether to quit or not
 
-process.on('SIGINT', () => {
-  console.log("slow down choom! let me update my memory first..")
-  app.quit()
-}) // handles ctrl+c to quit app and update memory before quitting
-
 app.on('before-quit', async (event)=> {
   try {
    if(!isQuit) {
@@ -134,8 +135,8 @@ app.on('before-quit', async (event)=> {
 
     await updateMemory() // executes memory update
     isQuit = true // changes bool to exit if statement and quit app
+    app.quit() // quits app
    }
-   app.quit()
 
   } catch(error) {
     console.error("uhh we got an error choom: ", error)

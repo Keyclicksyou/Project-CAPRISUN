@@ -5,6 +5,8 @@ const  { readFileSync, writeFileSync }  = require('fs') // reading capri's chara
 
 require("dotenv").config() // Load environment variables from the .env file
 
+const memoryData = JSON.parse(readFileSync("memory.json", "utf-8")) // reads the memory json file
+
 let sessionHistory = [] // array for the messages shared in current session
 
 const memoryPrompt = readFileSync('./memoryprompt.md', 'utf-8') // memory prompt to create summaries in updateMemory
@@ -16,7 +18,7 @@ const caprisun = new Anthropic({
 }) 
 
 
-const createWindow = () => { // 
+const createWindow = () => { // create the application window and set the attributes for it to be invisible and independent of the desktop
 
   const primaryDisplay = screen.getPrimaryDisplay() 
 
@@ -33,12 +35,24 @@ const createWindow = () => { //
   })
 
 
-  win.webContents.openDevTools({ mode: 'detach' })
-  win.setIgnoreMouseEvents(true, {forward: true})
+  win.webContents.openDevTools({ mode: 'detach' }) // opens dev tools in a detached window for debugging
+  win.setIgnoreMouseEvents(true, {forward: true}) // allows the window to ignore mouse events and pass them through to the desktop
   win.loadFile('index.html') // loads index html
 }
 
-async function updateMemory () {
+function saveMemory (data) { // function to save memory json file when app is closed
+  try {
+    writeFileSync("memory.json", JSON.stringify(data, null, 2)) // writes the memory json file with the updated memory data
+  } catch(error) {
+    console.error(error) // logs error if there is one
+  }
+}
+
+async function compressMemory () {
+
+}
+
+async function updateMemory () { // function for capri to update her memory json file with a summary of what happened in the session. This is called when the app is closed and before it quits.
   try {
 
       const date = new Date() // create new date constant
@@ -61,24 +75,24 @@ async function updateMemory () {
     .map(block => block.text)
     .join("");
 
-    
-  console.log("memory content: ", memContent) // logs the memory content to console for debugging
-  const memoryData = readFileSync("memory.json", "utf-8") // reads the memory json file
-  const object = JSON.parse(memoryData) // parses the memory json file into an object
-  object.push({date: today, summary: memContent}) // pushes the summary and date into the memory json file
-  await writeFileSync("memory.json", JSON.stringify(object, null, 2)) // writes the summary content to memory json
+
+  memoryData.push({date: today, summary: memContent}) // pushes the summary and date into the memory json file
+  saveMemory(memoryData) // writes the summary content to memory json
   
-   //writeFileSync("memory.json", JSON.stringify(memContent + ", {date: " + today + "}", null, 2)) // writes the summary content to memory json
    return 
   } catch(error) {
     console.error(error)
   }
 }
 
+
+
 app.whenReady().then(() => {
+
   const killSwitch = globalShortcut.register('CommandOrControl+Shift+Q', () => { //Capri's kill switch to quit app using a shortcut
     app.quit()
   })
+
 
 
 
@@ -138,15 +152,17 @@ let isQuit = false // bool to control whether to quit or not
 app.on('before-quit', async (event)=> {
   try {
    if(!isQuit) {
-    event.preventDefault() // prevents quitting for now
+    if(sessionHistory.length > 0) { // only update memory if there is a session history to update
+      event.preventDefault() // prevents quitting for now
 
-    await updateMemory() // executes memory update
-    isQuit = true // changes bool to exit if statement and quit app
-    app.quit() // quits app
+      await updateMemory() // executes memory update
+      isQuit = true // changes bool to exit if statement and quit app
+      app.quit() // quits app
+    }
    }
 
   } catch(error) {
-    console.error("uhh we got an error choom: ", error)
+    console.error("uhh we got an error choom: ", error) // logs error if there is one
   }
 })
 

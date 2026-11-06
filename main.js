@@ -60,8 +60,15 @@ async function updateMemory () {
     .filter(block => block.type === "text")
     .map(block => block.text)
     .join("");
+
+    
+  console.log("memory content: ", memContent) // logs the memory content to console for debugging
+  const memoryData = readFileSync("memory.json", "utf-8") // reads the memory json file
+  const object = JSON.parse(memoryData) // parses the memory json file into an object
+  object.push({date: today, summary: memContent}) // pushes the summary and date into the memory json file
+  await writeFileSync("memory.json", JSON.stringify(object, null, 2)) // writes the summary content to memory json
   
-   writeFileSync("memory.json", JSON.stringify(memContent + ", {date: " + today + "}", null, 2)) // writes the summary content to memory json
+   //writeFileSync("memory.json", JSON.stringify(memContent + ", {date: " + today + "}", null, 2)) // writes the summary content to memory json
    return 
   } catch(error) {
     console.error(error)

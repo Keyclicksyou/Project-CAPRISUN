@@ -138,7 +138,7 @@ try { // wrap in a try catch to log errors and give a response
     const reply = await caprisun.messages.create({
         model: "claude-haiku-4-5",
         max_tokens: 1000,
-        system: `${capriSheet}`, // uses the capri character sheet and loads message history
+        system: `${capriSheet}, HERE IS YOUR MEMORY WITH THE USER FROM PREVIOUS SESSIONS: ${memoryData.map(item => `${item.summary}, ${item.date}`).join(" ")}`, // uses the capri character sheet and loads message history
         messages: [
           ...sessionHistory, // use spread operater to spread the messages in the session history out
             {

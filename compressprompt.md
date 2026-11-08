@@ -10,7 +10,7 @@ Also include the dates wherever a different summary is to differentiate between 
 
 Reply with ONLY a single summary that has combined all existing entries so far in exactly this shape:
 
-{summary: "..."}
+summary: "..."
 
 "summary" is your take on what happened. Just be yourself while explaining. 
 

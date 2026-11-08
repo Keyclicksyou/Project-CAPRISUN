@@ -6,7 +6,7 @@ const  { readFileSync, writeFileSync }  = require('fs') // reading capri's chara
 // constants and variables to be used in the app
 require("dotenv").config() // Load environment variables from the .env file
 
-const memoryData = JSON.parse(readFileSync("memory.json", "utf-8")) // reads the memory json file
+let memoryData = JSON.parse(readFileSync("memory.json", "utf-8")) // reads the memory json file
 
 let sessionHistory = [] // array for the messages shared in current session
 
@@ -78,6 +78,7 @@ async function compressMemory () { // function for capri to compress summaries i
   .join("");
 
   const compressedSummary = {date: today, summary: compressedContent} // creates a new summary object with the date and compressed summary
+  memoryData = [compressedSummary] // overwrites the memory json variable with the new compressed summary
 
   saveMemory([compressedSummary]) // writes the compressed summary content to memory json overwriting it
 } catch(error) {
@@ -123,7 +124,7 @@ async function updateMemory () { // function for capri to update her memory json
 app.whenReady().then(() => {
   console.log(memoryData.length)
 
-  if (memoryData.length > 3) { // if the memory json file has more than 10 summaries, compress it to save space
+  if (memoryData.length > 10) { // if the memory json file has more than 10 summaries, compress it to save space
     compressMemory() // calls the compress memory function to compress the summaries in memory json file
   }
 

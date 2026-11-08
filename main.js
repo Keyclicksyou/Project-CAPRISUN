@@ -59,7 +59,7 @@ async function compressMemory () { // function for capri to compress summaries i
 
     const today = date.toLocaleDateString('en-GB') // getting todays date to use in 00/00/0000 format
 
-    const summaryList = [...memoryData.map(data => ({role: "user", content: data.summary}))] // makes a list of previous summaries
+    const summaryList = [...memoryData.map(data => ({role: "user", content: `Date: ${data.date}, Summary: ${data.summary}`}))] // makes a list of previous summaries
 
     const compressLog = await caprisun.messages.create({
       model: "claude-haiku-4-5",
@@ -77,7 +77,9 @@ async function compressMemory () { // function for capri to compress summaries i
   .map(block => block.text)
   .join("");
 
-  saveMemory(compressedContent) // writes the compressed summary content to memory json overwriting it
+  const compressedSummary = {date: today, summary: compressedContent} // creates a new summary object with the date and compressed summary
+
+  saveMemory([compressedSummary]) // writes the compressed summary content to memory json overwriting it
 } catch(error) {
     console.error(error) // logs error if there is one
   }
@@ -119,13 +121,15 @@ async function updateMemory () { // function for capri to update her memory json
 // app ready event to run ipccommunication and register the kill switch shortcut. will also handle interactions in the future
 
 app.whenReady().then(() => {
+  console.log(memoryData.length)
+
+  if (memoryData.length > 3) { // if the memory json file has more than 10 summaries, compress it to save space
+    compressMemory() // calls the compress memory function to compress the summaries in memory json file
+  }
 
   const killSwitch = globalShortcut.register('CommandOrControl+Shift+Q', () => { //Capri's kill switch to quit app using a shortcut
     app.quit()
   })
-
-
-
 
   ipcMain.handle('capri:speak', async (event, data) => { // Handle requests from the renderer to generate Capri's dialogue
     const userPrompt = data // create a constant for the data passed from user input from ipcrenderer

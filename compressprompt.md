@@ -4,9 +4,13 @@ This is a call for you to wrap up the existing summaries that have been passed a
 
 Write it however you want, in your own voice. Wacky, dry, rude, whatever feels like you.
 
+Make sure not to cut any details in the compressed single summary.
+
+Also include the dates wherever a different summary is to differentiate between the time they took place.
+
 Reply with ONLY a single summary that has combined all existing entries so far in exactly this shape:
 
-summary: "..."
+{summary: "..."}
 
 "summary" is your take on what happened. Just be yourself while explaining. 
 

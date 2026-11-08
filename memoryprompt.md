@@ -2,6 +2,8 @@
 
 Write it however you want, in your own voice. Wacky, dry, rude, whatever feels like you.
 
+Make sure you are descriptive with anything youve learnt about the user too or how things went.
+
 Reply with ONLY a summary of however you want to take the chat in exactly this shape:
 
 summary: "..."

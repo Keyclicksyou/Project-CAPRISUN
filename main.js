@@ -3,6 +3,7 @@ const { app, BrowserWindow, screen, ipcMain, globalShortcut } = require('electro
 const path = require('node:path') // import path for ipc interactions
 const  { readFileSync, writeFileSync }  = require('fs') // reading capri's character sheet and writing to memory json
 
+// constants and variables to be used in the app
 require("dotenv").config() // Load environment variables from the .env file
 
 const memoryData = JSON.parse(readFileSync("memory.json", "utf-8")) // reads the memory json file
@@ -11,10 +12,12 @@ let sessionHistory = [] // array for the messages shared in current session
 
 const memoryPrompt = readFileSync('./memoryprompt.md', 'utf-8') // memory prompt to create summaries in updateMemory
 
+const compressPrompt = readFileSync('./compressprompt.md', 'utf-8') // compress prompt to create summaries in compressMemory
+
 const capriSheet = readFileSync('./capri.md', 'utf-8') // creating capri sheet into a variable
 
 const caprisun = new Anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY // initialising api key woth anthropic
+    apiKey: process.env.ANTHROPIC_API_KEY // initialising api key with anthropic
 }) 
 
 
@@ -40,6 +43,8 @@ const createWindow = () => { // create the application window and set the attrib
   win.loadFile('index.html') // loads index html
 }
 
+
+// working with capri's memory 
 function saveMemory (data) { // function to save memory json file when app is closed
   try {
     writeFileSync("memory.json", JSON.stringify(data, null, 2)) // writes the memory json file with the updated memory data
@@ -48,8 +53,34 @@ function saveMemory (data) { // function to save memory json file when app is cl
   }
 }
 
-async function compressMemory () {
+async function compressMemory () { // function for capri to compress summaries in memory json file to save space. This is called when the app is closed and before it quits.
+  try {
+    const date = new Date() // create new date constant
 
+    const today = date.toLocaleDateString('en-GB') // getting todays date to use in 00/00/0000 format
+
+    const summaryList = [...memoryData.map(data => ({role: "user", content: data.summary}))] // makes a list of previous summaries
+
+    const compressLog = await caprisun.messages.create({
+      model: "claude-haiku-4-5",
+      max_tokens: 1000,
+      system: capriSheet,
+      messages: [
+        ...summaryList,
+        {role: "user", content: compressPrompt} // uses the compress prompt to compress existing summaries into a new summary
+      ]
+  });
+
+
+  const compressedContent = compressLog.content 
+  .filter(block => block.type === "text")
+  .map(block => block.text)
+  .join("");
+
+  saveMemory(compressedContent) // writes the compressed summary content to memory json overwriting it
+} catch(error) {
+    console.error(error) // logs error if there is one
+  }
 }
 
 async function updateMemory () { // function for capri to update her memory json file with a summary of what happened in the session. This is called when the app is closed and before it quits.
@@ -85,7 +116,7 @@ async function updateMemory () { // function for capri to update her memory json
   }
 }
 
-
+// app ready event to run ipccommunication and register the kill switch shortcut. will also handle interactions in the future
 
 app.whenReady().then(() => {
 
@@ -148,17 +179,24 @@ try { // wrap in a try catch to log errors and give a response
 })
 
 let isQuit = false // bool to control whether to quit or not
+let isSaving = false // bool to control whether to save or not to make sure update memory doesnt fire twice on shortcut call
 
 app.on('before-quit', async (event)=> {
   try {
    if(!isQuit) {
     if(sessionHistory.length > 0) { // only update memory if there is a session history to update
-      event.preventDefault() // prevents quitting for now
+      if(!isSaving) { // only update memory if it is not already saving
+
+        isSaving = true // changes bool to prevent update memory from firing twice
+        event.preventDefault() // prevents quitting for now
 
       await updateMemory() // executes memory update
       isQuit = true // changes bool to exit if statement and quit app
       app.quit() // quits app
+    } else {
+      event.preventDefault() // does not quit app mid save
     }
+  }
    }
 
   } catch(error) {
